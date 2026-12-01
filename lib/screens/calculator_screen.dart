@@ -17,6 +17,9 @@ import '../widgets/main_appbar.dart';
 
 // Keeps the expression readable when the keypad grows on tall screens.
 const double _minDisplayHeight = 160;
+const double _compactDisplayHeight = 112;
+const double _minStackedBodyHeight = 280;
+const double _wideWindowWidth = 600;
 
 final RegExp _plainNumber = RegExp(r'^[\d.]+$');
 
@@ -157,6 +160,12 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
           padding: EdgeInsets.only(top: Tokens.topBarInset(context)),
           child: LayoutBuilder(
             builder: (context, box) {
+              final horizontal = box.maxWidth > box.maxHeight;
+              final compactStack =
+                  !_showScientific &&
+                  horizontal &&
+                  box.maxWidth < _wideWindowWidth &&
+                  box.maxHeight >= _minStackedBodyHeight;
               final display = CalcDisplay(
                 controller: _expressionController,
                 result: _output,
@@ -164,11 +173,13 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                 editing: _editing,
                 onTapeTap: _recall,
                 evaluated: _justEvaluated,
+                compact: compactStack,
                 angleUnit: _showScientific ? (_degMode ? 'DEG' : 'RAD') : null,
               );
               final keypad = Keypad(
                 controller: _expressionController,
                 isCalculator: true,
+                compactRows: compactStack,
                 showScientific: _showScientific,
                 degMode: _degMode,
                 justEvaluated: () => _justEvaluated,
@@ -180,7 +191,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                   _editing = null;
                 }),
               );
-              if (box.maxWidth > box.maxHeight) {
+              if (horizontal && !compactStack) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -192,12 +203,15 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                   ],
                 );
               }
+              final displayHeight = compactStack
+                  ? _compactDisplayHeight
+                  : _minDisplayHeight;
               return Column(
                 children: [
                   Expanded(child: display),
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxHeight: math.max(0, box.maxHeight - _minDisplayHeight),
+                      maxHeight: math.max(0, box.maxHeight - displayHeight),
                     ),
                     child: keypad,
                   ),

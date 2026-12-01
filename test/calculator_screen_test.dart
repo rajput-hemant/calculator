@@ -34,6 +34,34 @@ Finder displayResult(String text) {
 }
 
 void main() {
+  testWidgets('basic keypad stacks in a phone split pane with enough height', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final display = find.byType(CalcDisplay);
+    final keypad = find.byType(Keypad);
+
+    tester.view.physicalSize = const Size(393, 410);
+    await pumpScreen(tester);
+    expect(tester.getRect(display).bottom, tester.getRect(keypad).top);
+    expect(tester.getSize(keypad).width, 393);
+    expect(tester.getSize(find.bySemanticsLabel('7')).height, greaterThan(34));
+
+    for (final key in ['2', 'Plus', '2', 'Equals']) {
+      await tester.tap(find.bySemanticsLabel(key));
+      await tester.pumpAndSettle();
+    }
+    expect(displayResult('4'), findsOneWidget);
+
+    for (final size in [const Size(360, 204), const Size(800, 390)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(display).right, tester.getRect(keypad).left);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('windowed keypad keeps key labels visible and usable', (
     tester,
   ) async {

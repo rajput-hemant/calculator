@@ -27,6 +27,7 @@ class Keypad extends ConsumerStatefulWidget {
     required this.onChanged,
     this.onPressed,
     this.isCalculator = false,
+    this.compactRows = false,
     this.showScientific = false,
     this.degMode = true,
     this.justEvaluated,
@@ -38,6 +39,7 @@ class Keypad extends ConsumerStatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback? onPressed;
   final bool isCalculator;
+  final bool compactRows;
   final bool showScientific;
   final bool degMode;
 
@@ -343,7 +345,10 @@ class _KeypadState extends ConsumerState<Keypad> {
             final gap = scientific || !widget.isCalculator
                 ? _compactGap
                 : _basicGap;
-            final rowGap = math.min(gap, height / 16);
+            final rowGap = math.min(
+              widget.compactRows ? _stripGap : gap,
+              height / 16,
+            );
             final bandGap = math.min(_bandGap, width / 4);
             final Widget pad;
             if (scientific && wide) {
