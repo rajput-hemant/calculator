@@ -27,6 +27,7 @@ class CalcDisplay extends StatelessWidget {
   /// The expression holds a result from `=`; show it as the result.
   final bool evaluated;
   final String? angleUnit;
+  final bool compact;
 
   const CalcDisplay({
     super.key,
@@ -37,6 +38,7 @@ class CalcDisplay extends StatelessWidget {
     this.onTapeTap,
     this.evaluated = false,
     this.angleUnit,
+    this.compact = false,
   });
 
   @override
@@ -46,7 +48,7 @@ class CalcDisplay extends StatelessWidget {
     final shown = evaluated ? controller.text : result;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 28, vertical: compact ? 6 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -96,8 +98,11 @@ class CalcDisplay extends StatelessWidget {
               child: Text(
                 displayGlyphs(shown),
                 maxLines: 1,
-                style: (scientific ? Numerals.displayCompact : Numerals.display)
-                    .copyWith(color: p.label),
+                style:
+                    (scientific || compact
+                            ? Numerals.displayCompact
+                            : Numerals.display)
+                        .copyWith(color: p.label),
               ),
             ),
           ),
@@ -250,11 +255,7 @@ class _TapeRollerState extends State<_TapeRoller> {
                       alignment: Alignment.centerRight,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          widget.lines[i],
-                          maxLines: 1,
-                          style: style,
-                        ),
+                        child: Text(widget.lines[i], maxLines: 1, style: style),
                       ),
                     ),
                   ),
@@ -309,8 +310,9 @@ class _ActiveExpressionLine extends StatelessWidget {
                   details.localPosition.dy,
                 );
                 final pos = painter.getPositionForOffset(textLocalOffset);
-                controller.selection =
-                    TextSelection.collapsed(offset: pos.offset);
+                controller.selection = TextSelection.collapsed(
+                  offset: pos.offset,
+                );
                 painter.dispose();
               },
               child: Align(

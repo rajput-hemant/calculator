@@ -7,6 +7,7 @@ import 'package:calculator/theme/app_theme.dart';
 import 'package:calculator/theme/tokens.dart';
 import 'package:calculator/widgets/keypad.dart';
 import 'package:calculator/widgets/calc_display.dart';
+import 'package:calculator/widgets/press_morph.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +34,78 @@ Finder displayResult(String text) {
 }
 
 void main() {
+  testWidgets('basic keypad stacks in a phone split pane with enough height', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final display = find.byType(CalcDisplay);
+    final keypad = find.byType(Keypad);
+
+    tester.view.physicalSize = const Size(393, 410);
+    await pumpScreen(tester);
+    expect(tester.getRect(display).bottom, tester.getRect(keypad).top);
+    expect(tester.getSize(keypad).width, 393);
+    expect(tester.getSize(find.bySemanticsLabel('7')).height, greaterThan(34));
+
+    for (final key in ['2', 'Plus', '2', 'Equals']) {
+      await tester.tap(find.bySemanticsLabel(key));
+      await tester.pumpAndSettle();
+    }
+    expect(displayResult('4'), findsOneWidget);
+
+    for (final size in [const Size(360, 204), const Size(800, 390)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(display).right, tester.getRect(keypad).left);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('windowed keypad keeps key labels visible and usable', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final size in [const Size(360, 204), const Size(240, 360)]) {
+      tester.view.physicalSize = size;
+      await pumpScreen(tester);
+
+      for (final scientific in [false, true]) {
+        if (scientific) {
+          await tester.tap(find.byIcon(AppIcons.scientific));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull);
+
+        final keys = find.descendant(
+          of: find.byType(Keypad),
+          matching: find.byType(PressMorph),
+        );
+        expect(keys.hitTestable(), findsNWidgets(scientific ? 35 : 20));
+        for (final label in ['7', '÷', if (scientific) 'sin⁻¹']) {
+          final glyph = find.text(label);
+          final key = find.ancestor(of: glyph, matching: keys);
+          final paragraph = tester.renderObject<RenderBox>(glyph);
+          final intrinsicHeight = paragraph.getMaxIntrinsicHeight(
+            double.infinity,
+          );
+          final painted = MatrixUtils.transformRect(
+            paragraph.getTransformTo(tester.renderObject(key)),
+            Rect.fromLTWH(0, 0, paragraph.size.width, intrinsicHeight),
+          );
+          expect(
+            painted.bottom,
+            lessThanOrEqualTo(tester.getSize(key).height + 1e-6),
+            reason: '$label at $size',
+          );
+        }
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('the header icon toggles basic and scientific in place', (
     tester,
   ) async {
