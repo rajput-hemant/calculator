@@ -183,7 +183,9 @@ class _KeypadState extends ConsumerState<Keypad> {
         pressColor: pressColor ?? p.keyPress,
         shape: shape ?? buttonShape,
         shadows: shadows,
-        child: Center(child: content),
+        child: Center(
+          child: FittedBox(fit: BoxFit.scaleDown, child: content),
+        ),
       );
     }
 
@@ -243,10 +245,7 @@ class _KeypadState extends ConsumerState<Keypad> {
 
     Widget fn(String label, String spoken, String text) => cell(
       spoken,
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(label, style: stripLabel.copyWith(color: p.accent)),
-      ),
+      Text(label, style: stripLabel.copyWith(color: p.accent)),
       () => insertText(text),
       color: p.fill,
       shape: ButtonShape.round,
@@ -254,12 +253,9 @@ class _KeypadState extends ConsumerState<Keypad> {
 
     Widget degKey() => cell(
       widget.degMode ? 'Degrees' : 'Radians',
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          widget.degMode ? 'DEG' : 'RAD',
-          style: stripLabel.copyWith(color: p.accent),
-        ),
+      Text(
+        widget.degMode ? 'DEG' : 'RAD',
+        style: stripLabel.copyWith(color: p.accent),
       ),
       _toggleDeg,
       color: p.accentSoft,
@@ -344,56 +340,64 @@ class _KeypadState extends ConsumerState<Keypad> {
                 _maxKeyWidth * (scientific && wide ? 9 : 4) +
                 _basicGap * (scientific && wide ? 8 : 3);
             final width = math.min(box.maxWidth, cap);
+            final gap = scientific || !widget.isCalculator
+                ? _compactGap
+                : _basicGap;
+            final rowGap = math.min(gap, height / 16);
+            final bandGap = math.min(_bandGap, width / 4);
             final Widget pad;
             if (scientific && wide) {
-              final keyHeight = math.max(
-                0.0,
-                math.min(_compactKeyHeight, (height - 4 * _compactGap) / 5),
+              final keyHeight = math.min(
+                _compactKeyHeight,
+                (height - 4 * rowGap) / 5,
               );
               pad = Row(
                 children: [
                   Expanded(
                     flex: 5,
-                    child: _rows(strip, keyHeight, _compactGap),
+                    child: _rows(strip, keyHeight, rowGap, gap),
                   ),
-                  const SizedBox(width: _bandGap),
+                  SizedBox(width: bandGap),
                   Expanded(
                     flex: 4,
-                    child: _rows(keypad, keyHeight, _compactGap),
+                    child: _rows(keypad, keyHeight, rowGap, gap),
                   ),
                 ],
               );
             } else if (scientific) {
-              final stripHeight = 3 * _stripKeyHeight + 2 * _stripGap;
-              final keyHeight = math.max(
-                0.0,
-                math.min(
-                  _compactKeyHeight,
-                  (height - stripHeight - _bandGap - 4 * _compactGap) / 5,
-                ),
-              );
+              const naturalHeight =
+                  3 * _stripKeyHeight +
+                  2 * _stripGap +
+                  _bandGap +
+                  5 * _compactKeyHeight +
+                  4 * _compactGap;
+              final scale = math.min(1.0, height / naturalHeight);
               pad = Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _rows(strip, _stripKeyHeight, _stripGap),
-                  SizedBox(height: _bandGap),
-                  _rows(keypad, keyHeight, _compactGap),
+                  _rows(
+                    strip,
+                    _stripKeyHeight * scale,
+                    _stripGap * scale,
+                    _stripGap,
+                  ),
+                  SizedBox(height: _bandGap * scale),
+                  _rows(
+                    keypad,
+                    _compactKeyHeight * scale,
+                    _compactGap * scale,
+                    gap,
+                  ),
                 ],
               );
-            } else if (widget.isCalculator) {
-              final cellWidth = (width - 3 * _basicGap) / 4;
-              final keyHeight = math.max(
-                0.0,
-                math.min(cellWidth, (height - 4 * _basicGap) / 5),
-              );
-              pad = _rows(keypad, keyHeight, _basicGap);
             } else {
-              final keyHeight = math.max(
-                0.0,
-                math.min(_compactKeyHeight, (height - 4 * _compactGap) / 5),
+              final cellWidth = (width - 3 * _columnGap(width, 4, gap)) / 4;
+              final keyHeight = math.min(
+                widget.isCalculator ? cellWidth : _compactKeyHeight,
+                (height - 4 * rowGap) / 5,
               );
-              pad = _rows(keypad, keyHeight, _compactGap);
+              pad = _rows(keypad, keyHeight, rowGap, gap);
             }
             // Natural height, not the full box: the calculator display takes the rest.
             return Align(
@@ -412,26 +416,39 @@ class _KeypadState extends ConsumerState<Keypad> {
     );
   }
 
-  Widget _rows(List<List<Widget>> rows, double keyHeight, double gap) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var r = 0; r < rows.length; r++) ...[
-          if (r > 0) SizedBox(height: gap),
-          SizedBox(
-            height: keyHeight,
-            child: Row(
-              children: [
-                for (var c = 0; c < rows[r].length; c++) ...[
-                  if (c > 0) SizedBox(width: gap),
-                  Expanded(child: rows[r][c]),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
+  double _columnGap(double width, int columns, double gap) =>
+      math.min(gap, width / (4 * (columns - 1)));
+
+  Widget _rows(
+    List<List<Widget>> rows,
+    double keyHeight,
+    double rowGap,
+    double columnGap,
+  ) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final gap = _columnGap(box.maxWidth, rows.first.length, columnGap);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, row) in rows.indexed) ...[
+              if (index > 0) SizedBox(height: rowGap),
+              SizedBox(
+                height: keyHeight,
+                child: Row(
+                  children: [
+                    for (final (column, key) in row.indexed) ...[
+                      if (column > 0) SizedBox(width: gap),
+                      Expanded(child: key),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
