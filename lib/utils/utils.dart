@@ -17,6 +17,8 @@ void convertUnit(
   final TextEditingController outputController = isFirstFieldSelected
       ? secondFieldController
       : firstFieldController;
+  final fromIndex = isFirstFieldSelected ? firstFieldIndex : secondFieldIndex;
+  final toIndex = isFirstFieldSelected ? secondFieldIndex : firstFieldIndex;
 
   // A partial or empty input cannot be converted. Leave the field the user is
   // not editing alone instead of silently wiping it.
@@ -24,24 +26,22 @@ void convertUnit(
   if (input == null) return;
 
   String output;
-  if (firstFieldIndex == secondFieldIndex) {
+  if (fromIndex == toIndex) {
     output = inputText;
   } else if (list is List<Temperature>) {
     // Temperatures have no linear rate: pivot through Celsius, which covers
     // every pairing (the old if-chain silently fell through wrong for some).
     output = _fromCelsius(
-      _toCelsius(input, firstFieldIndex),
-      secondFieldIndex,
+      _toCelsius(input, fromIndex),
+      toIndex,
     ).toStringAsFixed(6);
   } else if (list is List<FuelEconomy>) {
-    final kmPerLitre = _toKmPerLitre(input, list[firstFieldIndex]);
-    final result = _fromKmPerLitre(kmPerLitre, list[secondFieldIndex]);
+    final kmPerLitre = _toKmPerLitre(input, list[fromIndex]);
+    final result = _fromKmPerLitre(kmPerLitre, list[toIndex]);
     if (!result.isFinite) return;
     output = result.toString();
   } else {
-    output =
-        (input * list[secondFieldIndex].rate! / list[firstFieldIndex].rate!)
-            .toString();
+    output = (input * list[toIndex].rate! / list[fromIndex].rate!).toString();
   }
 
   setTextKeepingCaret(outputController, output);

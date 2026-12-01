@@ -55,6 +55,31 @@ void main() {
     expect(double.parse(to.text), closeTo(100, 1e-9));
   });
 
+  test('US customary volume units convert to their metric equivalents', () {
+    final units = Volume.volumeList;
+    final millilitres = units.indexWhere((unit) => unit.id == 'ml');
+    final expected = {
+      'tsp': 4.92892159375,
+      'tbsp': 14.78676478125,
+      'cup': 236.5882365,
+      'pt': 473.176473,
+      'qt': 946.352946,
+      'fl oz': 29.5735295625,
+      'pk': 8809.76754172,
+      'bu': 35239.07016688,
+    };
+
+    expect(units[5].id, 'gal');
+    for (final MapEntry(key: id, value: ml) in expected.entries) {
+      final index = units.indexWhere((unit) => unit.id == id);
+      expect(index, greaterThanOrEqualTo(13), reason: id);
+      convertUnit(from, to, index, millilitres, units, true);
+      expect(double.parse(to.text), closeTo(ml, 0.0000005), reason: id);
+      convertUnit(from, to, index, millilitres, units, false);
+      expect(double.parse(from.text), closeTo(1, 1e-12), reason: id);
+    }
+  });
+
   test('a failed parse leaves both fields alone', () {
     from.text = 'abc';
     to.text = '400';
