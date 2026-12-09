@@ -33,6 +33,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Flutter embeds a non-reproducible BuildID in libdartjni.so; strip it for reproducible builds.
+      # The guard keeps the edit idempotent, since the pub cache is restored between runs.
+      - name: Disable BuildID in jni native library
+        run: sed -i -e '/--build-id=none/!s/-Wl,/-Wl,--build-id=none,/' ${PUB_CACHE}/hosted/*/jni-*/src/CMakeLists.txt
+
       - name: Configure Android signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
