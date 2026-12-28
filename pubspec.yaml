@@ -5,8 +5,8 @@ publish_to: "none" # to prevent accidental publication of package to pub.dev
 version: 0.3.6+14
 
 environment:
-  sdk: 3.14.3
-  flutter: 3.50.3
+  sdk: 3.14.5
+  flutter: 3.50.4
 
 dependencies:
   flutter:
